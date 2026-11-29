@@ -73,3 +73,24 @@ fixes alone did not cure it. Merged: louver is clean and steady; mosaic is stead
 Real stone, steady contrast and brightness, wrap no larger than a normal step. Eta 0 changes the keyframe step by 1 level,
 so the eta noise is not what makes neighbouring keyframes differ. The step figures include the real motion of the courses;
 motion-compensated flicker was not measured here. Untested: feedback init with higher skip, cutouts that move with the drift.
+
+## Footprint noise (the Mac's fix, ported 11-29; `_footprint` in `CoupledDiffusionCore`)
+
+The point lookup read the same noise cell for neighbouring pixels wherever the material map squeezes. Measured at 256 px:
+vermiculatum 4.8 % of pixels identical to a neighbour (vertical neighbour correlation +0.05), girih 6.8 %; louver and
+leaded Voronoi 0 %. With footprint noise (2x white field summed over each pixel's material footprint, divided by
+sqrt(cell count)): 0.0-0.1 % in all four, neighbour correlation within 0.006 of zero, std 0.998-1.001.
+Across a jump in the material map the footprint half-width is held to one pixel (my addition).
+The loop-wrap check was relaxed from 0.8 to 0.7 of the in-loop ride (vermiculatum wraps at 0.33 against 0.42 in-loop).
+
+Classic core, mosaic, 256 px, 16 keyframes, RTX 4090 (motion-compensated = warp keyframe t-1 by the preset flow, mean abs, 8-bit):
+
+| noise | contrast range | raw step | motion-compensated | wrap | carrier alone |
+|---|---|---|---|---|---|
+| point lookup, eta 0.8 | 38.2-43.5 | 39.4 | 23.6 | 20.8 | 1.8 |
+| point lookup, eta 0   | 37.6-44.0 | 38.3 | 22.3 | 20.0 | 1.8 |
+| footprint, eta 0.8    | 18.0-26.3 | 19.1 | 12.9 | 9.2  | 1.8 |
+
+The speckle and colour fringes are gone and the stone is clean. Two things are not solved: the mortar courses are gone
+(the carrier no longer steers the picture; the rail clamp did not bring them back), and each keyframe is a different
+stone surface, so 12.9 is content rearranging, not noise. The Mac measured 6.2 over its first 5 keyframes.
