@@ -94,3 +94,21 @@ Classic core, mosaic, 256 px, 16 keyframes, RTX 4090 (motion-compensated = warp 
 The speckle and colour fringes are gone and the stone is clean. Two things are not solved: the mortar courses are gone
 (the carrier no longer steers the picture; the rail clamp did not bring them back), and each keyframe is a different
 stone surface, so 12.9 is content rearranging, not noise. The Mac measured 6.2 over its first 5 keyframes.
+
+## Diffuse once, then warp (the Mac's proposal; `warp_refine.py`, 11-29, RTX 4090)
+
+One diffused tile (keyframe 0 of the footprint run) sampled through the mosaic's material map; the optional refine is the
+classic core started from the warped frame with footprint-locked noise. 256 px, same metrics as above.
+
+| run | motion-compensated (worst, wrap) | contrast | fine detail | differs from plain warp | cost |
+|---|---|---|---|---|---|
+| per-keyframe diffusion, footprint noise | 12.9 (wrap 9.2) | 18.0-26.3 | - | - | 6 s per keyframe |
+| plain warp, 64 frames | 1.1 (1.7, 1.8) | 13.8-17.6 | 8.9 | - | CPU only |
+| plain warp, 16 frames | 1.6 (2.0, 2.3) | 13.8-17.6 | 8.9 | - | CPU only |
+| warp + refine, skip 0.8 | 3.9 (4.1, 4.2) | 14.1-17.8 | 5.7 | 7.1 | 3.4 s per frame |
+| warp + refine, skip 0.9 | 2.6 (2.8, 3.0) | 13.7-17.4 | 5.4 | 4.8 | 1.7 s per frame |
+
+The plain warp is as steady as the carrier itself (1.8) and reads as one stone surface riding the wave. The refine pass
+adds flicker and removes fine detail (it smooths), so it does not earn its cost here. Known flaw of the plain warp: this
+preset drifts 1/12 tile per loop, so the loop is closed by fading T(Um) into T(Um + D); mid-loop that is a double
+exposure (contrast 17.6 -> 13.8). A drift of a whole tile per loop, or no net drift, needs no fade.
