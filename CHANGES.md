@@ -63,3 +63,13 @@ Not merged: the audio conditioner of Hydrapy_Diffusion_Sandwich_1.py (see AUDIO-
 The original turns to colour static by keyframe 2 on both (same numbers as the Mac got on MPS: 89.2 / 59.6). My stage-1
 fixes alone did not cure it. Merged: louver is clean and steady; mosaic is steady but speckled and has lost its courses
 (the 6-step core is too weak for it, as the Mac found). Classic core not run here.
+## 4090, classic core (CLIP-guided, 100-step grid, skip 0.55, 45 guided steps; mosaic, 256 px, 16 keyframes, seed 2026)
+
+| run | contrast first -> last | brightness first -> last | mean keyframe step | wrap step | time |
+|---|---|---|---|---|---|
+| eta 0.8 | 40.2 -> 39.5 | 68.0 -> 69.0 | 39.4 | 36.8 | 6 s per keyframe |
+| eta 0   | 38.5 -> 38.2 | 68.6 -> 69.8 | 38.3 | 36.7 | 6 s per keyframe |
+
+Real stone, steady contrast and brightness, wrap no larger than a normal step. Eta 0 changes the keyframe step by 1 level,
+so the eta noise is not what makes neighbouring keyframes differ. The step figures include the real motion of the courses;
+motion-compensated flicker was not measured here. Untested: feedback init with higher skip, cutouts that move with the drift.
