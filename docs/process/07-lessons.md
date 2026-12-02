@@ -37,6 +37,10 @@ Every problem hit while developing the process, what caused it, and what fixed i
 | 31 | Painted loop almost still (paint/shader correlation 0.20) | SD paints the shader's motion away | multiply the moving darkness back on top (overlay) |
 | 32 | Creeping darkness invisible | the body was already near-black | lift the body to cold mid-tones so the dark has light to eat |
 
+| 33 | Painted skin turned maroon | the shader kept 55% of a warm albedo; SD amplified it | 25% albedo, 75% cold luminance |
+| 34 | Quadruped's fur smoothed to felt, tan bands added | ControlNet lineart traced from fur | no ControlNet for compact bodies |
+| 35 | A warm speck read as a glowing eye | SD left a few bright warm texels | fixed-rule speck cleanup on the sheet |
+
 ## Habits that paid off
 - **Dry-run every new path with the answer known.** Feed the shader through the reprojection and compare it per texel
   (0.55/255), before any GPU time.

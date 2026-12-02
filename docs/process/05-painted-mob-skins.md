@@ -137,6 +137,31 @@ Checks per loop:
 | Armoured brute, paint | 0.5 + regions + depth/lineart | 0.8/255 | pass (5.2%) | v2.1 PASS |
 | Armoured brute, overlay | + moving darkness | 3.1/255 | pass (5.2%) | v2.1 PASS; "clearly visible at game distance" |
 
+## Modeling notes from the first full set (12-01)
+Five darkness mobs went through this, plus the helmet. Per model type:
+
+- **Tall, thin humanoids:** ControlNet depth + lineart is essential at strength 0.5. Without it, SD redesigns the
+  head and limbs in the side views.
+- **Heavy armoured humanoids:** use region prompts (plates vs body) with ControlNet, and colour held per region. The
+  overlay's crack network reads at game distance.
+- **Compact quadrupeds:** **skip ControlNet.** A compact body barely drifts, and lineart traced from fur flattened
+  the matted fur into plain felt and invented tan bands. Strength 0.5 alone kept the fur.
+- **Near-black bodies:** the moving darkness needs light to eat. Lift the body to cold mid-tones first.
+- **Warm albedos with a "cold" brief:** keep only about 25% of the original albedo's colour (`0.25 A + 0.75 L x cold`).
+  At 55%, SD amplified the warmth into a maroon sheen.
+- **Inside-out meshes:** check the signed volume; the loader flips negative ones.
+- **Mirrored UV islands:** these don't matter. Reprojection works per texel in 3D (one mesh had ~48% mirrored
+  triangles).
+- **Stray warm specks:** SD can leave a few bright warm specks. On a creature, one landing on the face reads as a
+  glowing eye, which may break the design brief. A fixed rule cleans them without repainting: replace texels with
+  chroma > 0.05 and R > B + 0.035, grown 1 px, with the half-desaturated local mean (0.3% of texels on the quadruped).
+- **Seams:** the wrap 15 -> 0 should match a normal step. A ~1.6x seam on a near-black body (+0.3% luminance) is
+  invisible; spreading low-frequency drift across the loop didn't change it, because the excess is fine detail.
+  Don't chase it.
+- **Where to run it:** an RTX 4090 paints a 16-frame loop with two ControlNets in ~3 minutes, against ~35 on the
+  M4 Max. The 4090's output matched the Mac's to 0.04/255 (correlation 1.000) with the same seam numbers. Run the
+  painting on the 4090; keep prep, reprojection checks, overlay, previews and the flash check on the Mac's CPU.
+
 ## Running it
 ```
 # one test frame, then the loop
