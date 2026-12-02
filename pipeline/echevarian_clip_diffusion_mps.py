@@ -390,12 +390,10 @@ def run_generation(args: argparse.Namespace) -> Path:
     # Select optimal compute device (Apple Silicon MPS first)
     if args.device != "auto":
         device = torch.device(args.device)
-    elif torch.backends.mps.is_available():
-        device = torch.device("mps")
-    elif torch.cuda.is_available():
-        device = torch.device("cuda")
-    else:
-        device = torch.device("cpu")
+    else:   # one picker for the pipeline: cuda > mps > cpu, HPD_DEVICE overrides
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent if Path(__file__).resolve().parent.name == 'animation' else Path(__file__).resolve().parent))
+        import hpd_device
+        device = hpd_device.device()
 
     use_autocast = device.type in ("mps", "cuda") and not args.no_fp16
     print(f"[device] Using '{device}' | FP16 autocast={use_autocast} | guidance={args.guidance_mode}")

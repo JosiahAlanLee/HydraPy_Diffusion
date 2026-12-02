@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import torch, torch.nn.functional as F
 import open_clip
+import hpd_device
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
@@ -78,7 +79,7 @@ def main():
     if only:
         return
     done = [j for j in jobs if (rd / f"{j['id']}.png").exists()]
-    dev = torch.device("mps")
+    dev = hpd_device.device()
     cm, _, pre = open_clip.create_model_and_transforms("ViT-B-32", pretrained="openai", device=dev, force_quick_gelu=True)
     cm.eval()
     tok = open_clip.get_tokenizer("ViT-B-32")

@@ -647,12 +647,10 @@ class CoupledDiffusionCore:
 
         if args.device != "auto":
             self.device = torch.device(args.device)
-        elif torch.backends.mps.is_available():
-            self.device = torch.device("mps")
-        elif torch.cuda.is_available():
-            self.device = torch.device("cuda")
-        else:
-            self.device = torch.device("cpu")
+        else:   # one picker for the pipeline: cuda > mps > cpu, HPD_DEVICE overrides
+            sys.path.insert(0, str(Path(__file__).resolve().parent.parent if Path(__file__).resolve().parent.name == 'animation' else Path(__file__).resolve().parent))
+            import hpd_device
+            self.device = hpd_device.device()
 
         self.use_autocast = self.device.type in ("mps", "cuda") and not args.no_fp16
 
