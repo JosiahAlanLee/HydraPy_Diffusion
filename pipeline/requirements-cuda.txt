@@ -1,0 +1,13 @@
+# Linux / CUDA (RTX 4090, NVIDIA driver 580) versions that reproduced the Mac's Flue Occluder sheet on 12-01.
+# Python 3.13 (conda env). Plain PyPI: torch 2.15 wheels bundle CUDA 13.2.
+av==19.0.2
+diffusers==0.43.0
+huggingface_hub==2.5.0
+numpy==2.5.5
+open_clip_torch==4.2.2
+pillow==13.0.0
+safetensors==0.8.0
+spandrel==0.4.2
+tokenizers==0.23.3
+torch==2.15.0
+transformers==5.24.1
