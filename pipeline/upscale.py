@@ -18,6 +18,8 @@ import torch
 from PIL import Image
 import spandrel
 
+import hpd_device
+
 MODEL = Path(__file__).resolve().parent / "cache/models/RealESRGAN_x4plus.pth"
 
 
@@ -63,7 +65,7 @@ def main():
     ap.add_argument("--tile", type=int, default=256)
     ap.add_argument("--cpu", action="store_true")
     a = ap.parse_args()
-    dev = torch.device("cpu" if a.cpu else "mps")
+    dev = torch.device("cpu") if a.cpu else hpd_device.device()
     m = spandrel.ModelLoader().load_from_file(str(MODEL))
     model = m.model.eval().to(dev)
     if a.out_dir:

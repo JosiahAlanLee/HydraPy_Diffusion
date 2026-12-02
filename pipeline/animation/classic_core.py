@@ -17,6 +17,7 @@ import open_clip
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import classic_disco as cd  # noqa: E402  (also applies the float32 schedule fix)
+import hpd_device  # noqa: E402
 
 
 @contextlib.contextmanager
@@ -41,7 +42,7 @@ class ClassicCore:
         self.size, self.steps, self.eta, self.seed = size, steps, eta, seed
         self.h, self.w = size, (width or size)   # widescreen: height = size, width a multiple of 64
         self.skip_steps = int(round(skip * steps))
-        self.dev = dev = torch.device("mps")
+        self.dev = dev = hpd_device.device()
         cfg = cd.model_and_diffusion_defaults()
         cfg.update({"attention_resolutions": "32, 16, 8", "class_cond": False, "diffusion_steps": 1000,
                     "rescale_timesteps": True, "timestep_respacing": f"ddim{steps}",
@@ -122,7 +123,7 @@ class ClassicCore:
                 g = torch.zeros_like(x_in)
                 for cm, te, w in self.clips:
                     for _ in range(self.cutn_batches):
-                        with torch.autocast("mps", dtype=torch.float16):
+                        with hpd_device.autocast(self.dev):
                             emb = cm.encode_image(self._cutouts(x_in.add(1).div(2).clamp(0, 1), t_orig, rng)).float()
                         loss = (self._sph(emb.unsqueeze(1), te.unsqueeze(0)) * w).sum(-1).mean()
                         g = g + torch.autograd.grad(loss * self.clip_scale, x_in, retain_graph=True)[0] / self.cutn_batches

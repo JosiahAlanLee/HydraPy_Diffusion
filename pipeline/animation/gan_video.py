@@ -52,12 +52,13 @@ def esrgan(a, model, dev, tile=256, margin=48):
 
 def worker(src, out, start, end):
     import spandrel, torch
+    import hpd_device
     frames = sorted(src.glob("f*.png"))[start:end]
     todo = [f for f in frames if not (out / "raw" / f.name).exists()]
     if not todo:
         return
     (out / "raw").mkdir(parents=True, exist_ok=True)
-    dev = torch.device("mps")
+    dev = hpd_device.device()
     model = spandrel.ModelLoader().load_from_file(str(HERE / "cache/models/RealESRGAN_x4plus.pth")).model.eval().to(dev)
     for f in todo:
         save(esrgan(load(f), model, dev), out / "raw" / f.name)

@@ -18,6 +18,9 @@ import torch, torch.nn as nn, torch.nn.functional as F
 import open_clip
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hpd_device  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 CACHE = HERE / "cache"
 sys.path.insert(0, str(CACHE / "guided-diffusion"))
@@ -113,7 +116,7 @@ class Fp16(nn.Module):
         self.m = m
 
     def forward(self, x, t, **kw):
-        with torch.autocast("mps", dtype=torch.float16):
+        with hpd_device.autocast(x.device):
             return self.m(x, t, **kw).float()
 
 
@@ -167,7 +170,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--output", default="out/classic.png")
     a = ap.parse_args()
-    dev = torch.device("mps")
+    dev = hpd_device.device()
     torch.manual_seed(a.seed)
     rng = np.random.default_rng(a.seed)
 
@@ -245,7 +248,7 @@ def main():
             g = torch.zeros_like(x_in)
             for cm, te, w in clips:
                 for _ in range(a.cutn_batches):
-                    with torch.autocast("mps", dtype=torch.float16):
+                    with hpd_device.autocast(dev):
                         emb = cm.encode_image(cutouts(x_in.add(1).div(2).clamp(0, 1), t_orig)).float()
                     loss = (sph(emb.unsqueeze(1), te.unsqueeze(0)) * w).sum(-1).mean()
                     g = g + torch.autograd.grad(loss * a.clip_scale, x_in, retain_graph=True)[0] / a.cutn_batches
@@ -298,7 +301,10 @@ def main():
             sample["sample"] = symmetrise(sample["sample"])
         if i % 10 == 0:
             print(f"\r  step {i + 1}/{a.steps - skip}  {time.time() - t0:5.0f}s", end="", flush=True)
-    torch.mps.synchronize()
+    if dev.type == "mps":
+        torch.mps.synchronize()
+    elif dev.type == "cuda":
+        torch.cuda.synchronize()
     el = time.time() - t0
     img = sample["pred_xstart"][0].clamp(-1, 1).add(1).mul(127.5).round().byte().permute(1, 2, 0).cpu().numpy()
     out = Path(a.output)

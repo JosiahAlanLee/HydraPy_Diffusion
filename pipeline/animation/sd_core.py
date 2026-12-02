@@ -22,6 +22,10 @@ from pathlib import Path
 import numpy as np
 import torch
 
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import hpd_device  # noqa: E402  (cuda > mps > cpu; HPD_DEVICE overrides)
+
 # Many community SD 1.5 checkpoints and blends carry NSFW training, so art runs ALWAYS carry these negatives, whatever
 # the prompt says (put first in the negative prompt, so truncation at 77 tokens can't drop them).
 NSFW_NEGATIVE = "nsfw, nude, naked, nudity, nipples, bare breasts, cleavage, sexual, erotic"
@@ -89,13 +93,13 @@ class SDCore:
         from diffusers import AutoencoderKL, DDIMScheduler, StableDiffusionPipeline
         self.h, self.w = size, (width or size)
         assert self.h % 8 == 0 and self.w % 8 == 0
-        self.dev = torch.device("mps")
+        self.dev = hpd_device.device()
         ck = Path(checkpoint)
         pipe = (StableDiffusionPipeline.from_single_file(str(ck), torch_dtype=torch.float16, safety_checker=None)
                 if ck.is_file() else StableDiffusionPipeline.from_pretrained(str(ck), torch_dtype=torch.float16,
                                                                              safety_checker=None))
         self.unet = pipe.unet.to(self.dev).eval()
-        self.vae = (AutoencoderKL.from_single_file(vae) if vae else pipe.vae).to(self.dev, torch.float32).eval()  # fp32 VAE
+        self.vae = (AutoencoderKL.from_single_file(vae) if vae else pipe.vae).to(self.dev, hpd_device.vae_dtype(self.dev)).eval()  # fp32 on MPS
         self.sf = self.vae.config.scaling_factor
         self.sampler = sampler
         self.skip_steps = int(round(skip * steps))
@@ -192,7 +196,7 @@ class SDCore:
     @torch.no_grad()
     def render(self, init01, init_noise, step_noises):
         x = self._t(init01 * 2 - 1)
-        lat = self.vae.encode(x).latent_dist.mean * self.sf
+        lat = self.vae.encode(x.to(self.vae.dtype)).latent_dist.mean.float() * self.sf
         if self.sampler in ("euler_a", "euler"):
             sig = self.sigmas.to(self.dev)
             lat = lat + self._t(init_noise) * sig[0]
@@ -208,7 +212,7 @@ class SDCore:
                 lat = lat + (lat - denoised) / s * (s_down - s)
                 if s_next > 0:
                     lat = lat + self._t(step_noises[i]) * s_up
-            img = self.vae.decode(lat / self.sf).sample
+            img = self.vae.decode((lat / self.sf).to(self.vae.dtype)).sample
             if self.memory is not None:
                 self.memory.end_frame()
             return ((img[0].permute(1, 2, 0).float().cpu().numpy() + 1) / 2).clip(0, 1)
@@ -217,5 +221,5 @@ class SDCore:
             eps = self._eps(lat, t)
             vn = self._t(step_noises[i]) if i < len(step_noises) else None
             lat = self.sched.step(eps, t, lat, eta=self.eta, variance_noise=vn).prev_sample
-        img = self.vae.decode(lat / self.sf).sample
+        img = self.vae.decode((lat / self.sf).to(self.vae.dtype)).sample
         return ((img[0].permute(1, 2, 0).float().cpu().numpy() + 1) / 2).clip(0, 1)

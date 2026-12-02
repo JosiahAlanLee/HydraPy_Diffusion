@@ -57,5 +57,13 @@ One GPU, three heavy users: Inkling, Blender, and SD/ESRGAN. Never Inkling and a
 2. Ask the render PC for the checkpoints and ControlNets, the same way they first came over. Convert them to fp16:
    `models/controlnet/convert.py` for the ControlNets; for checkpoints, load and save with `torch_dtype=float16`.
 3. Re-render anything from its scripts: everything here is deterministic given the seed (Euler sampler, pinned
-   noise), so the same inputs give the same frames on the same software versions.
+   noise), so the same inputs give the same frames **on the same backend and software versions**.
+
+**Objection on record (12-01): cross-backend output is not bit-identical, and that was not tested.**
+- Metal (MPS) and CUDA use different kernels and reduction orders, and the VAE runs fp32 on MPS but fp16 on CUDA. Two
+  machines will drift in the low bits, and long feedback runs can diverge visibly.
+- The portable-device change (`pipeline/hpd_device.py`) was not regression-tested on the Mac: the author declined the
+  test for now.
+- Judge ports by the metrics (flicker, seam, flash check) and by eye, not by bytes. If the Mac ever looks different
+  after this change, compare against the commit before it.
 4. The process lives in these docs. The numbers to beat are in [README.md](README.md) and in each topic doc.
