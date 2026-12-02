@@ -5,6 +5,10 @@ diffusion UNet adds material detail on keyframes, and a 60 fps PBR post-shader l
 
 Work in progress. Numbers and known problems are in [CHANGES.md](CHANGES.md).
 
+**The process as developed with SD 1.5 (late 2026)** (3D fly-throughs, feedback flights on a music clock, painted
+looping skins for game models) is documented in [docs/process/](docs/process/README.md). The code is in
+[pipeline/](pipeline/README.md), a snapshot of the working tree.
+
 ## Files
 - `hydrapy_diffusion_sandwich.py`: the runner. `--self-test` needs only numpy and Pillow; `--no-unet` previews the shaders.
 - `classic_core.py`, `classic_disco.py`: the CLIP-guided keyframe core (`--core classic`, the default).

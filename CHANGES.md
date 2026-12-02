@@ -112,3 +112,19 @@ The plain warp is as steady as the carrier itself (1.8) and reads as one stone s
 adds flicker and removes fine detail (it smooths), so it does not earn its cost here. Known flaw of the plain warp: this
 preset drifts 1/12 tile per loop, so the loop is closed by fading T(Um) into T(Um + D); mid-loop that is a double
 exposure (contrast 17.6 -> 13.8). A drift of a whole tile per loop, or no net drift, needs no fade.
+
+## 11-30 to 12-01: SD 1.5 on the Mac, 3D sandwiches, painted game skins (Claude on the Mac)
+
+The process is documented in [`docs/process/`](docs/process/README.md); the code is a snapshot of the Mac's working tree
+in [`pipeline/`](pipeline/README.md).
+- SD 1.5 core (`pipeline/animation/sd_core.py`): self-stepped Euler a / Euler / DDIM (every noise draw supplied by the
+  caller), cross-frame attention with a permanent anchor, region prompts, ControlNet; NSFW negatives always on.
+- Noise pinned to geometry: camera-locked (2D) and integral noise warping on world positions (3D), lattice of 4 pixel
+  footprints: white, 61% persistent.
+- 3D fly-throughs: Armature scene, Blender passes, moving HydraPy shader, light diffusion (0.35), TAA deflicker,
+  flow-stabilised ESRGAN, glow post-shader. SD 1.5 reaches the flicker floor (nave 5.61 vs 5.58).
+- Pilot lab: comfort rule, half-time entropy-locked seeds, colour held to the sketch, 12 s pre-roll, the
+  low-strength smoothing pass.
+- Painted looping skins for game models: six views, reprojection into the engine's UVs, ControlNet depth + lineart
+  from the mesh, per-region prompts and colour, the overlay (shader motion multiplied back on top), 4x4 flipbook
+  sheets. They run in UZDoom and pass the calibrated photosensitivity check.
