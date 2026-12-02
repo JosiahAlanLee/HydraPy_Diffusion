@@ -31,6 +31,7 @@ The diffusion is never asked to invent motion. It only paints.
 | [06 Photosensitivity](06-photosensitivity.md) | The flash rule, the two checkers, and what failed it |
 | [07 Lessons and failure modes](07-lessons.md) | One table of everything that went wrong and the fix |
 | [08 Operations and recovery](08-operations.md) | Machine setup, GPU turn-taking, what is not in the repository and where it lives, rebuilding after a dead Mac |
+| [09 Linux / CUDA](09-linux-cuda.md) | The same mob-skin job on the render PC's RTX 4090: setup, the GPU gate, and the result (8× faster, sheet within 0.04/255 of the Mac's) |
 
 ## Results worth remembering
 
