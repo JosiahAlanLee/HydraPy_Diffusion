@@ -159,7 +159,7 @@ def shader(kind, P, N, A, f, scale, push=1.0):
     if kind == "rd":
         # cold, desaturated base; a labyrinth of deeper darkness (reaction-diffusion read) slowly re-forming
         L = lum(A)[..., None]
-        base = 0.55 * A + 0.45 * L * np.array([0.82, 0.9, 1.05])
+        base = 0.25 * A + 0.75 * L * np.array([0.82, 0.9, 1.05])     # mostly cold luminance: warm albedo turned maroon
         q = P / s
         # a warped field drifting on circles (period = the loop); broad soft bands of it = shadow eating the light
         w = 1.6 * value_noise(q + circle(f, 2.2), 0.11, 5) + 0.8 * value_noise(q - circle(f, 1.2, 1), 0.23, 9)
