@@ -91,6 +91,12 @@ fraction of clipped samples (|x| >= 0.999) and DC offset; silent windows (under 
 material as "a very rich dataset on bad atonal techno": exactly the idiom Inkling writes in, so its mistakes are the
 ones it is most likely to make. File: `wild.jsonl` + `X_wild.npy`.
 
+**What the measurements say** (891 windows from all 59 takes, 144 silent windows skipped): the problems are not clipping.
+No window has a clipped sample. The takes are **quiet and uneven**: median peak -17.5 dBFS, median loudness -27.9 LUFS,
+spanning -41.3 to -19.3 LUFS (10th to 90th percentile), median crest 11.1 dB. **34 windows hold a steady high tone for
+more than 2 s**, the comfort checker's "grates on tinnitus" case. So the real-world lessons for Inkling are gain staging,
+level consistency and whining oscillators, which the synthetic set does not cover.
+
 ## 4. Pitfalls hit on the way
 
 | Pitfall | Fix |
