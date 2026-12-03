@@ -31,6 +31,7 @@ The diffusion is never asked to invent motion. It only paints.
 | [06 Photosensitivity](06-photosensitivity.md) | The flash rule, the two checkers, and what failed it |
 | [07 Lessons and failure modes](07-lessons.md) | One table of everything that went wrong and the fix |
 | [08 Operations and recovery](08-operations.md) | Machine setup, GPU turn-taking, what is not in the repository and where it lives, rebuilding after a dead Mac |
+| [09 Inkling's ears](09-inkling-ears.md) | Giving the frozen composer model hearing: MERT features, a failed ridge fit into the prelude, a trained adapter into the input embeddings (gradients through oMLX's kernels), held-out results, and Inkling listening to its own renders |
 
 ## Results worth remembering
 
