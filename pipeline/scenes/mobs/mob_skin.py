@@ -24,7 +24,7 @@ from mob_paint import value_noise, pinned_noise, _hash
 
 SRC = Path(os.environ.get("MOB_SRC", str(Path.home() / "agent-jobs/mobs")))   # <mob>/<mob>.obj + <mob>/albedo.png
 LOOP = 16
-CELL = 512
+CELL = int(os.environ.get("MOB_CELL", "512"))   # 2048 = one full-resolution frame for finely charted UVs (doc 11)
 NEG = ("text, watermark, blurry, photo, plastic, glow, glowing, neon, bright, sparkle, shiny, chrome, gold, amber, "
        "orange, rust, copper, warm colours, cartoon, anime, face paint, eyes, blood, gore")
 # Per-mob settings. The real game mobs' configs (names, looks, prompts) are kept out of this public repository;
@@ -35,6 +35,12 @@ MOBS = {
         "a hulking brute carved out of solid black rock, matte shadow body with heavy rounded muscles, dull battered "
         "metal armour plates, deep cracks seeping darkness, stone grain, hand painted, dark fantasy oil painting, "
         "highly detailed")),
+    "glass_example": dict(facing=(1, 0, 0), view=(576, 576), kind="glass", push=1.0,
+        neg=("text, watermark, blurry, photo, plastic, neon, sparkle, chrome, cartoon, anime, face paint, eyes, blood, gore, "
+             "teal, cyan, blue"),   # per-mob negative: warm glass needs amber/copper allowed, unlike the darkness mobs
+        prompt=("a tall figure of crazed stained cathedral glass and blackened forged iron, leaded panes in deep ember, honey, rose "
+                "and ivory, black lead came lines, soot gradients, seen in clear daylight, hand painted, dark fantasy oil painting, "
+                "highly detailed")),
     "quadruped_example": dict(facing=(1, 0, 0), view=(512, 512), kind="fur", prompt=(
         "a low quiet animal with matted black fur like felt, dusty grit caught in the fur, natural, hand painted, "
         "dark fantasy oil painting, highly detailed")),
@@ -102,6 +108,11 @@ def region_masks(mob, A, sil):
         m = np.where(sil, fn(Ab), 0.0); ms.append(m); rest = rest - m
     ms.append(np.clip(rest, 0, 1))
     return ms
+
+
+def view_hw(C):
+    v = os.environ.get("MOB_VIEW")
+    return tuple(int(x) for x in v.split(",")) if v else tuple(C["view"])
 
 
 def cams_for(V, facing, hw):
@@ -179,6 +190,18 @@ def shader(kind, P, N, A, f, scale, push=1.0):
         dull = A * (1 - 0.15 * push) + 0.15 * push * lum(A)[..., None]        # matte, less saturated plates
         body = A * np.clip(body_dark, 0.15, 1)[..., None]
         return np.clip(plate[..., None] * dull + (1 - plate[..., None]) * body, 0, 1)
+    if kind == "glass":
+        # daylight stained glass: hue and a thin soot veil drift slowly over the panes; luminance is held per point (doc 11)
+        q = P / s
+        L0 = lum(A)[..., None] + 1e-6
+        w = value_noise(q + circle(f, 1.8), 0.08, 61)
+        hue = value_noise(q + 2.0 * np.stack([w, -w, w], -1) + circle(f, 1.1, 1), 0.14, 67)
+        t = np.clip(0.5 + 0.5 * hue, 0, 1)[..., None]
+        tint = t * np.array([1.08, 0.97, 0.88]) + (1 - t) * np.array([0.94, 0.99, 1.06])
+        C2 = A * (1 + 0.35 * push * (tint - 1))
+        C2 = C2 * (L0 / (lum(C2)[..., None] + 1e-6))
+        soot = np.clip(0.5 + 0.9 * value_noise(q + circle(f, 3.0), 0.05, 71), 0, 1)
+        return np.clip(C2 * (1 - 0.06 * push * soot)[..., None], 0, 1)
     if kind == "fur":
         q = P / s
         stir = value_noise(q * np.array([1.0, 1.0, 2.5]) + circle(f, 0.35), 0.7, 53)
@@ -197,7 +220,7 @@ def prep(mob, run):
     mesh = mc.load_mesh(next((SRC / mob).glob("*.obj")))
     alb_full = Image.open(SRC / mob / "albedo.png").convert("RGB")
     alb = np.asarray(alb_full.resize((CELL, CELL), Image.BOX), np.float64) / 255     # the cell's own resolution
-    cams = cams_for(mesh["V"], C["facing"], C["view"])
+    cams = cams_for(mesh["V"], C["facing"], view_hw(C))
     scale = (mesh["V"].max(0) - mesh["V"].min(0)).max() / 70.0
     geo = {}
     for name, cam in cams.items():
@@ -212,9 +235,9 @@ def worker(mob, run, a):
     from sd_core import SDCore
     C = MOBS[mob]; R = json.loads((run / "config.json").read_text())
     mesh, cams, geo, bake, scale = prep(mob, run)
-    H, W = C["view"]
+    H, W = view_hw(C)
     use_regions = R.get("regions") and mob in REGIONS
-    core = SDCore(R["checkpoint"], size=H, width=W, prompt=f"{C['prompt']}:1.0 | {NEG}:-0.6", steps=30, skip=R["skip"],
+    core = SDCore(R["checkpoint"], size=H, width=W, prompt=f"{C['prompt']}:1.0 | {C.get('neg', NEG)}:-0.6", steps=30, skip=R["skip"],
                   eta=0.0, cfg=7.0, vae=R["vae"], sampler="euler", cross_frame=True,
                   region_prompts=[f"{p}, {STYLE}" for p, _ in REGIONS[mob]] if use_regions else None,
                   controlnets=[(CN_DIR / CN_NAMES[nm], sc) for nm, sc in parse_control(R.get("control"))] or None)

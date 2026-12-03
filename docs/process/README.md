@@ -32,6 +32,8 @@ The diffusion is never asked to invent motion. It only paints.
 | [07 Lessons and failure modes](07-lessons.md) | One table of everything that went wrong and the fix |
 | [08 Operations and recovery](08-operations.md) | Machine setup, GPU turn-taking, what is not in the repository and where it lives, rebuilding after a dead Mac |
 | [09 Inkling's ears](09-inkling-ears.md) | Giving the frozen composer model hearing: MERT features, a failed ridge fit into the prelude, a trained adapter into the input embeddings (gradients through oMLX's kernels), held-out results, and Inkling listening to its own renders |
+| [10 Hearing mix problems](10-hearing-mix-problems.md) | The render-listen loop for Inkling's own tracks; a labelled mix-variant dataset (37 sources, 2,509 rows, exact treatments + measurements); Josiah's raw live takes as a real-world set; pitfalls |
+| [11 Painted skins on finely charted models](11-fine-uv-skins.md) | Why 512^2 loop cells fail on ~2,300-chart models (the Steward), the full-resolution single-frame mode, the glass shader, a daylight engine clip |
 
 ## Results worth remembering
 
