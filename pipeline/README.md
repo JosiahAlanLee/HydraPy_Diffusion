@@ -27,9 +27,10 @@ Left out:
 | `scenes/deflicker.py` | TAA-style motion-compensated deflicker |
 | `scenes/photosafe.py` | the flash check (doc 06) |
 | `scenes/mob_djinn/mob_paint.py` | painted loops for Armature models (helmet) (doc 05) |
-| `scenes/mobs/mesh_core.py`, `mob_skin.py`, `overlay.py`, `preview.py` | painted loops for any mesh + overlay + preview (doc 05) |
+| `scenes/mobs/mesh_core.py`, `mob_skin.py`, `overlay.py`, `preview.py` | painted loops for any mesh + overlay + preview (doc 05); full-resolution single frame, per-mob negatives, glass shader (doc 11) |
 | `models/controlnet/convert.py` | A1111 ControlNet v1.1 `.pth` → diffusers fp16, offline |
 | `upscale.py`, `tile_pbr_pipeline.py` | seam-safe ESRGAN and PBR maps for tiling textures |
 | `ears/adapter.py`, `run_adapter.sh`, `listen.py` | Inkling's ears: the trained audio adapter (train, eval) and listening to renders (doc 09) |
 | `ears/ears_core.py`, `ears_fit.py`, `ears_eval.py`, `run_all.sh` | attempt 1, the ridge fit into the prelude; `ears_core.load()` is oMLX's loader (doc 09) |
 | `ears/caption_feats_pc.py`, `listen_feats_pc.py` | the PC's MERT feature scripts, for reference (doc 09) |
+| `ears/mix_feats_pc.py`, `wild_feats_pc.py` | the PC's mix-variant dataset (seeded treatments + measurements) and the real-world set from Josiah's live takes (doc 10) |
