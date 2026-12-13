@@ -21,6 +21,9 @@ The diffusion is never asked to invent motion. It only paints.
 
 ## Where each piece is documented
 
+For a plain-language overview of the Inkling music work (writing for Leviathan, then hearing), start with
+[Teaching a local language model to write music, and then to hear it](../inkling-writes-and-hears.md).
+
 | Doc | Covers |
 |---|---|
 | [01 SD 1.5 on Apple Silicon](01-sd15-on-apple-silicon.md) | The SD core: samplers we step ourselves, cross-frame attention, region prompts, ControlNet, the NSFW-negative policy, checkpoints |
