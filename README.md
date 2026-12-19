@@ -14,6 +14,16 @@ looping skins for game models) is documented in [docs/process/](docs/process/REA
 - `classic_core.py`, `classic_disco.py`: the CLIP-guided keyframe core (`--core classic`, the default).
 - `measure.py`: prints frame-to-frame and loop-closure numbers for an output folder.
 
+## Requirements
+- Self-test and shader preview (`--self-test`, `--no-unet`): Python with `numpy` and `Pillow`.
+- Diffusion keyframes: also `torch` and `open_clip_torch`, plus the checkout and checkpoints under [Models](#models).
+- `ffmpeg` on the path is optional. With it the runner also writes an MP4 of the loop; without it you get the frames only.
+- Device: `--device auto` (the default) picks Apple `mps`, then `cuda`, then the CPU.
+
+```
+python hydrapy_diffusion_sandwich.py --self-test
+```
+
 ## Models
 Set `ECHEVARIAN_CACHE_DIR` (default `~/.cache/echevarian_clip_diff`). It needs a `guided-diffusion` checkout and, in `models/`,
 `256x256_diffusion_uncond.pt` (or the 512 finetune for `--size 512`) and `secondary_model_imagenet_2.pth`.
