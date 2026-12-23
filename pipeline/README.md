@@ -11,6 +11,37 @@ Left out:
 - per-round lab records;
 - the game's private mob configs, cipher/panel work and lab notebooks.
 
+## Reproducible run manifests
+
+`render_round.py` now writes `ROUND_DIR/run-manifest.json` when a round starts and
+refreshes its status and output hashes when it finishes. The manifest preserves
+the complete `jobs.json` settings (including seeds), hashes selected renderer
+source files, the diffusion weights under `cache/models/`, init and
+parent images, and round outputs. Finalization refreshes only status and outputs
+so large model files are not hashed twice. A process that crashes can therefore
+leave an honest `running` manifest rather than a false success record.
+
+Create or verify a manifest without importing the GPU stack:
+
+```sh
+python3 run_manifest.py create /path/to/round --status recorded
+python3 run_manifest.py verify /path/to/round
+```
+
+Verification fails if jobs, code, recognized model files, inputs, or outputs
+change, go missing, or gain extra outputs. Run it from the same working directory
+as the render when jobs contain relative input paths. Standard model suffixes
+under `cache/models/` are covered; externally cached OpenCLIP weights and other
+dependencies outside that directory are not magically identified or hashed.
+Hashes establish exactly which files were present, not bit-identical behavior
+across different hardware and runtime versions.
+
+Run the standard-library tests with:
+
+```sh
+python3 -m unittest -v test_run_manifest.py
+```
+
 ## Map
 | Path | What |
 |---|---|

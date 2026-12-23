@@ -14,6 +14,7 @@ import numpy as np
 import torch, torch.nn.functional as F
 import open_clip
 import hpd_device
+import run_manifest
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
@@ -67,6 +68,7 @@ def main():
     only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
     ARCHIVE = rd.parent / "archive.npz"  # one archive per lab folder
     jobs = json.loads((rd / "jobs.json").read_text())
+    run_manifest.write_manifest(rd, jobs, "running")
     tfile = rd / "timings.json"
     timings = json.loads(tfile.read_text()) if tfile.exists() else {}
     for job in jobs if "--score" not in sys.argv else []:
@@ -77,6 +79,7 @@ def main():
         print(f"[render_round] {job['id']}: {'ok' if ok else 'FAILED'} in {secs:.0f}s", flush=True)
     tfile.write_text(json.dumps(timings))
     if only:
+        run_manifest.update_manifest(rd, "partial")
         return
     done = [j for j in jobs if (rd / f"{j['id']}.png").exists()]
     dev = hpd_device.device()
@@ -116,6 +119,8 @@ def main():
         np.savez(ARCHIVE, emb=np.concatenate([arch["emb"], np.stack(new_emb)]).astype(np.float32),
                  paths=np.concatenate([arch["paths"], np.array(new_paths, dtype="U300")]))
     (rd / "metrics.json").write_text(json.dumps(metrics, indent=1))
+    status = "completed_with_errors" if list(rd.glob("*.error.txt")) else "completed"
+    run_manifest.update_manifest(rd, status)
     print(f"[render_round] scored {len(metrics)} images", flush=True)
 
 
