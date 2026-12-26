@@ -12,6 +12,7 @@ looping skins for game models) is documented in [docs/process/](docs/process/REA
 ## Files
 - `hydrapy_diffusion_sandwich.py`: the runner. `--self-test` needs only numpy and Pillow; `--no-unet` previews the shaders.
 - `classic_core.py`, `classic_disco.py`: the CLIP-guided keyframe core (`--core classic`, the default).
+- `hydrapy_bridge.py`: turns a HydraPy patch into tiling, looping keyframes with motion vectors, for `--hydrapy-patch`.
 - `measure.py`: prints frame-to-frame and loop-closure numbers for an output folder.
 
 ## Requirements
@@ -35,6 +36,16 @@ python hydrapy_diffusion_sandwich.py --core classic --preset vermiculatum_wave -
   --classic-steps 100 --skip-ratio 0.55 --eta 0.8 --cutn-batches 2 --save-pbr-sidecars \
   --prompt "wavy courses of dark basalt tesserae, soot-black mortar:1.0 | glossy plastic, cartoon:-0.6" --out-dir out/stone
 ```
+
+## Your own patch as the pre-shader
+`--hydrapy-patch` takes a HydraPy `patch.py` (or a Hydra `sketch.js`) in place of a preset. It needs
+[HydraPy](https://github.com/JosiahAlanLee/hydrapy) installed. Try the look without a UNet first:
+```
+python hydrapy_diffusion_sandwich.py --hydrapy-patch patch.py --no-unet --size 256 --frames 48 --out-dir out/patch
+```
+The patch's edges are faded into each other so it tiles, its end into its start so it loops, and its motion is measured from
+the picture. A loop plays at the patch's own speed; `--hydrapy-seconds 8` fits eight seconds of it into the loop instead.
+More `--frames` make a longer loop. The keyframes stay in `out/patch/hydrapy_npz`, for `--hydrapy-npz-dir`.
 
 ## Credits
 The runner was first written by Gemini, the material-locked noise and classic core by Claude on a Mac, and the loop,
