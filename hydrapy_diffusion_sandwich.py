@@ -38,6 +38,7 @@ External HydraPy Bridge (Read-Only):
   Pass `--hydrapy-npz-dir /path/to/exported_npz` to ingest `.npz` frames containing `rgb`
   (`float16/float32 [H,W,3]` in `[0,1]`), `velocity_px` (`[H,W,2]` `(vx, vy)` px/frame), and
   optional `seam_mask` (`[H,W]` in `[0,1]`) rendered externally by HydraPy without modifying it.
+  Pass `--hydrapy-patch patch.py` (or a Hydra `.js` sketch) to have them made: see `hydrapy_bridge.py`.
 
 Quickstart:
   # 1. Verify toroidal math, noise variance, all 4 presets, and FFmpeg MP4 export (zero GPU needed)
@@ -1309,6 +1310,15 @@ def run_sandwich_pipeline(args: argparse.Namespace) -> Dict[str, object]:
 
     init_tile = Path(args.init_tile).expanduser().resolve() if args.init_tile else None
     npz_dir = Path(args.hydrapy_npz_dir).expanduser().resolve() if args.hydrapy_npz_dir else None
+    name = args.preset
+    if args.hydrapy_patch:
+        from hydrapy_bridge import export_patch
+
+        patch_path = Path(args.hydrapy_patch).expanduser().resolve()
+        name = patch_path.stem
+        seconds = args.hydrapy_seconds or args.frames * max(1, args.post_substeps) / args.fps
+        npz_dir = export_patch(patch_path, out_dir / "hydrapy_npz", args.size, args.frames, seconds,
+                               warmup=args.hydrapy_warmup, gpu=args.hydrapy_gpu)
 
     pre_engine = ToroidalPreShader(
         preset=args.preset,
@@ -1400,11 +1410,11 @@ def run_sandwich_pipeline(args: argparse.Namespace) -> Dict[str, object]:
             white_clip_pcts.append(float((clip_src * 255.0 > 240.0).mean() * 100.0))
             out_idx += 1
 
-    mp4_path = out_dir / f"{args.preset}_loop_{args.fps}fps.mp4"
+    mp4_path = out_dir / f"{name}_loop_{args.fps}fps.mp4"
     mp4_ok = encode_mp4_if_ffmpeg(frames_dir, mp4_path, fps=args.fps)
 
     telemetry: Dict[str, object] = {
-        "preset": args.preset,
+        "preset": name,
         "size": args.size,
         "unet_keyframes": args.frames,
         "post_substeps": substeps,
@@ -1524,6 +1534,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--init-tile", type=str, default="", help="Optional seamless tile PNG/JPG to advect on T^2.")
     p.add_argument("--hydrapy-npz-dir", type=str, default="", help="Optional dir of external HydraPy .npz frames.")
+    p.add_argument("--hydrapy-patch", type=str, default="",
+                   help="A HydraPy patch.py or Hydra sketch.js to use as the pre-shader: made to tile and loop, with motion measured.")
+    p.add_argument("--hydrapy-seconds", type=float, default=0.0,
+                   help="Seconds of the patch in one loop (default: as long as the loop plays, so at its own speed).")
+    p.add_argument("--hydrapy-warmup", type=float, default=2.0, help="Seconds the patch runs before the loop starts.")
+    p.add_argument("--hydrapy-gpu", action="store_true", help="Render the patch with HydraPy's OpenGL renderer.")
     p.add_argument("--size", type=int, default=256, choices=[128, 256, 512], help="Tile resolution (256 or 512 for UNet).")
     p.add_argument("--frames", type=int, default=16, help="Number of base UNet keyframes in the loop.")
     p.add_argument("--post-substeps", type=int, default=4, help="60fps post-shader sub-frames per UNet keyframe.")
